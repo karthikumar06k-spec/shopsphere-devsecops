@@ -1,0 +1,1 @@
+{"name":"shopsphere-monorepo","private":true,"version":"1.0.0","scripts":{"test":"npm run test --workspaces --if-present"},"workspaces":["frontend","api-gateway","product-service","order-service"]}
