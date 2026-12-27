@@ -10,7 +10,7 @@ pipeline {
 
   environment {
     K8S_NAMESPACE = 'shopsphere'
-    SONAR_PROJECT_KEY = 'shopsphere'
+    SONAR_PROJECT_KEY = 'ShopSphere'
     IMAGE_TAG = 'pending'
   }
 
