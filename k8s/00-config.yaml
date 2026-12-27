@@ -15,14 +15,3 @@ data:
   DB_PORT: "5432"
   DB_NAME: "shopsphere"
   DB_USER: "shopsphere"
----
-# DEMO ONLY: replace this password. Prefer External Secrets/AWS Secrets Manager in production.
-apiVersion: v1
-kind: Secret
-metadata:
-  name: shopsphere-db
-  namespace: shopsphere
-type: Opaque
-stringData:
-  DB_PASSWORD: "CHANGE_THIS_DEMO_PASSWORD"
-  POSTGRES_PASSWORD: "CHANGE_THIS_DEMO_PASSWORD"

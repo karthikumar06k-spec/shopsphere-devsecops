@@ -1,10 +1,36 @@
 apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-local-pv
+spec:
+  capacity:
+    storage: 5Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  local:
+    path: /var/lib/shopsphere/postgres
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - ip-172-31-0-146
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: postgres-data
   namespace: shopsphere
 spec:
-  accessModes: ["ReadWriteOnce"]
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""
+  volumeName: postgres-local-pv
   resources:
     requests:
       storage: 5Gi
@@ -17,35 +43,66 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: postgres}
+    matchLabels:
+      app: postgres
   template:
     metadata:
-      labels: {app: postgres}
+      labels:
+        app: postgres
     spec:
       containers:
         - name: postgres
           image: postgres:16-alpine
-          ports: [{name: postgres, containerPort: 5432}]
+          imagePullPolicy: Never
+          ports:
+            - name: postgres
+              containerPort: 5432
           env:
             - name: POSTGRES_DB
-              valueFrom: {configMapKeyRef: {name: shopsphere-config, key: DB_NAME}}
+              valueFrom:
+                configMapKeyRef:
+                  name: shopsphere-config
+                  key: DB_NAME
             - name: POSTGRES_USER
-              valueFrom: {configMapKeyRef: {name: shopsphere-config, key: DB_USER}}
+              valueFrom:
+                configMapKeyRef:
+                  name: shopsphere-config
+                  key: DB_USER
             - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: shopsphere-db, key: POSTGRES_PASSWORD}}
-          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+              valueFrom:
+                secretKeyRef:
+                  name: shopsphere-db
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
           readinessProbe:
-            exec: {command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]}
+            exec:
+              command:
+                - sh
+                - -c
+                - 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
             initialDelaySeconds: 10
             periodSeconds: 5
           livenessProbe:
-            exec: {command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]}
+            exec:
+              command:
+                - sh
+                - -c
+                - 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
             initialDelaySeconds: 30
             periodSeconds: 10
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
-      volumes: [{name: data, persistentVolumeClaim: {claimName: postgres-data}}]
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-data
 ---
 apiVersion: v1
 kind: Service
@@ -53,5 +110,9 @@ metadata:
   name: postgres
   namespace: shopsphere
 spec:
-  selector: {app: postgres}
-  ports: [{name: postgres, port: 5432, targetPort: 5432}]
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
